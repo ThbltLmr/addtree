@@ -49,16 +49,19 @@ addtree() {
         git worktree add -b "$branch" "$worktree_path" || return 1
     fi
 
-    # --- Copy .env files ---
-    local env_files=(".env" ".env.local" ".env.test" ".env.ci")
+    # --- Copy .env files (recursive) ---
     local copied=()
-
-    for env_file in "${env_files[@]}"; do
-        if [[ -f "$source_dir/$env_file" ]]; then
-            cp "$source_dir/$env_file" "$worktree_path/$env_file"
-            copied+=("$env_file")
-        fi
-    done
+    while IFS= read -r -d '' env_file; do
+        local rel_path="${env_file#$source_dir/}"
+        local target_dir="$worktree_path/$(dirname "$rel_path")"
+        mkdir -p "$target_dir"
+        cp "$env_file" "$worktree_path/$rel_path"
+        copied+=("$rel_path")
+    done < <(find "$source_dir" -maxdepth 10 \
+        \( -name ".env" -o -name ".env.local" -o -name ".env.test" -o -name ".env.ci" \) \
+        -not -path "*/.git/*" \
+        -not -path "*/node_modules/*" \
+        -print0)
 
     if [[ ${#copied[@]} -gt 0 ]]; then
         echo "Copied env files: ${copied[*]}"
