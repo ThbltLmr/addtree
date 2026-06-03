@@ -67,6 +67,21 @@ addtree() {
         echo "Copied env files: ${copied[*]}"
     fi
 
+    # --- Copy agentic instruction files/folders (root-level) ---
+    local agent_items=(".claude" ".agents" "CLAUDE.md" "AGENTS.md" "CLAUDE.local.md")
+    local copied_agents=()
+    local item
+    for item in "${agent_items[@]}"; do
+        if [[ -e "$source_dir/$item" ]]; then
+            cp -R "$source_dir/$item" "$worktree_path/$item"
+            copied_agents+=("$item")
+        fi
+    done
+
+    if [[ ${#copied_agents[@]} -gt 0 ]]; then
+        echo "Copied agentic instructions: ${copied_agents[*]}"
+    fi
+
     # --- Change to the new worktree ---
     cd "$worktree_path" || return 1
     echo "Changed directory to: $worktree_path"
